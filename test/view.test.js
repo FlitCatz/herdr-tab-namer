@@ -36,7 +36,6 @@ function makeElement(kind) {
     handlers: {
       mouseDown: {},
       click: null,
-      sizeChange: null,
     },
     tooltip: null,
     accessibilityLabel: null,
@@ -97,10 +96,6 @@ function makeElement(kind) {
     },
     on_click(fn) {
       node.handlers.click = fn;
-      return api;
-    },
-    on_size_change(fn) {
-      node.handlers.sizeChange = fn;
       return api;
     },
   };
@@ -337,46 +332,54 @@ describe("TabNamer view presentations and interactions", () => {
     assert.equal(dotOff.styles.border_color, fixture.theme.blocked);
   });
 
-  test("sidebar placement adapts to folded rail via layout fallback and zoom-aware on_size_change", () => {
-    resetFixture({
-      props: { placement: "sidebar" },
-      layout: { id: "root", children: [{ id: "sidebar", size: { px: 76 } }] },
-    });
+  test("sidebar placement folds with the sheet-side sidebar width at any zoom", () => {
+    // Oracle: Herdr 0.1.20 sheet-side folds its sidebar when the layout's `sidebar` node
+    // `size.px` (268 when unset) is below 160, independent of `settings().zoom`.
+    const sidebarLayout = (px) => ({ id: "root", children: [{ id: "body", children: [{ id: "sidebar", size: { px } }] }] });
+    resetFixture({ props: { placement: "sidebar" }, layout: sidebarLayout(76) });
     const view = new TabNamer();
     const cx = makeCx();
     view.init({}, cx);
 
-    // Before first layout measurement, fallback width 76 (< 160) renders rail mode.
-    const initialRail = view.render()._node;
-    assert.equal(initialRail.styles.border_t, undefined);
-    assert.equal(initialRail.styles.justify_center, true);
-    const railButton = findById(initialRail, "tab-namer");
+    const rail = view.render()._node;
+    assert.equal(rail.styles.border_t, undefined);
+    assert.equal(rail.styles.justify_center, true);
+    const railButton = findById(rail, "tab-namer");
     assert.equal(textContent(railButton), "2/3");
     assert.equal(railButton.styles.rounded, 6);
     assert.ok(collectNodes(railButton).find((n) => n.styles.rounded_full && n.styles.bg === fixture.theme.done));
 
-    // Resize to expanded (268px at zoom 1) triggers notify and switches to expanded row.
-    initialRail.handlers.sizeChange({ width: 268, height: 32 }, cx);
-    assert.equal(cx.notifications, 1);
-    const expandedRoot = view.render()._node;
-    assert.equal(expandedRoot.styles.border_t, 1);
-    assert.equal(textContent(findById(expandedRoot, "tab-namer")), "Tab namer 2/3");
+    // Rail right-click turns the namer off and the rail shows the off state.
+    railButton.handlers.mouseDown.right({}, cx);
+    assert.equal(fixture.shared.get("herdr-tab-namer.enabled"), false);
+    const railOff = findById(view.render()._node, "tab-namer");
+    assert.equal(textContent(railOff), "2/3");
+    assert.equal(railOff.styles.text_color, fixture.theme.blocked);
+    assert.ok(collectNodes(railOff).find((n) => n.styles.rounded_full && n.styles.border_color === fixture.theme.blocked));
 
-    // Same width does not notify redundantly.
-    expandedRoot.handlers.sizeChange({ width: 268, height: 32 }, cx);
-    assert.equal(cx.notifications, 1);
+    // Rail left-click turns it back on and applies names.
+    railOff.handlers.click({}, cx);
+    assert.equal(fixture.shared.get("herdr-tab-namer.enabled"), true);
+    assert.deepEqual(fixture.runs, [{ cmd: "tab.rename", args: { id: "t3", name: "Fix sidebar" } }]);
 
-    // Tight logical width under zoom (200 / 2 = 100 < 160) switches back to rail mode.
+    // Expanding the sidebar in the layout switches to the expanded row, also at zoom 2.
+    fixture.layout = sidebarLayout(268);
     fixture.settings.zoom = 2;
-    expandedRoot.handlers.sizeChange({ width: 200, height: 32 }, cx);
-    assert.equal(cx.notifications, 2);
-    fixture.shared.set("herdr-tab-namer.enabled", false);
-    const zoomedRail = view.render()._node;
-    assert.equal(zoomedRail.styles.border_t, undefined);
-    const zoomedBtn = findById(zoomedRail, "tab-namer");
-    assert.equal(textContent(zoomedBtn), "2/3");
-    assert.equal(zoomedBtn.styles.text_color, fixture.theme.blocked);
-    assert.ok(collectNodes(zoomedBtn).find((n) => n.styles.rounded_full && n.styles.border_color === fixture.theme.blocked));
+    const expanded = view.render()._node;
+    assert.equal(expanded.styles.border_t, 1);
+    assert.equal(textContent(findById(expanded, "tab-namer")), "Tab namer 2/3");
+
+    // The 160 px boundary is expanded; one below folds back to the rail.
+    fixture.layout = sidebarLayout(160);
+    assert.equal(view.render()._node.styles.border_t, 1);
+    fixture.layout = sidebarLayout(159);
+    const folded = view.render()._node;
+    assert.equal(folded.styles.border_t, undefined);
+    assert.equal(textContent(findById(folded, "tab-namer")), "2/3");
+
+    // A layout without a sizable sidebar uses sheet-side's 268 px default (expanded).
+    fixture.layout = { id: "root", children: [{ id: "sidebar" }] };
+    assert.equal(view.render()._node.styles.border_t, 1);
   });
 
   test("sidebar control preserves left-click refresh/enable and right-click toggle actions", () => {

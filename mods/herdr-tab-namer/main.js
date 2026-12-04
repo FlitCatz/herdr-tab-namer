@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, terminals, theme, checking, exec, run, shared, setShared, props, readTextFile, home, layout, settings } from "herdr";
+import { spaces, panes, terminals, theme, checking, exec, run, shared, setShared, props, readTextFile, home, layout } from "herdr";
 import { FIRSTMATE_HOME, FIRSTMATE_TASK, agentTabs, countNamed, formatHomeTag, parseBacklog, reconcile, taskId } from "./naming.js";
 
 /** @typedef {import("gpui-kit").Context} Context */
@@ -16,20 +16,21 @@ const OWNED = "herdr-tab-namer.owned";
 // live data re-renders the count on its own; only renaming waits for the tick.
 const TICK_MS = 4000;
 const BACKLOG_MS = 15000;
-// Matches sheet-side/sidebar.js: sidebar widths below 160 logical px render in rail mode.
+// Matches sheet-side/sidebar.js, so this control folds exactly when the sidebar does.
+const DEFAULT_SIDEBAR_WIDTH = 268;
 const SIDEBAR_EXPANDED_MIN = 160;
 
 /**
- * Walks the layout tree for the `sidebar` node's configured px width before the first size callback.
+ * Walks the layout tree for the `sidebar` node.
  * @param {any} node
- * @returns {number | null}
+ * @returns {any}
  */
-function findSidebarWidth(node) {
+function findSidebar(node) {
   if (!node || typeof node !== "object") return null;
-  if (node.id === "sidebar") return typeof node.size?.px === "number" ? node.size.px : null;
+  if (node.id === "sidebar") return node;
   for (const child of node.children ?? []) {
-    const found = findSidebarWidth(child);
-    if (found !== null) return found;
+    const found = findSidebar(child);
+    if (found) return found;
   }
   return null;
 }
@@ -103,8 +104,6 @@ export default class TabNamer extends View {
     this.homeId = null;
     this.backlogAt = 0;
     this.loading = false;
-    /** @type {number | null} */
-    this.rootWidth = null;
     // `herdr-app check` runs init() for real: no timer, file read or tab.rename there.
     if (checking()) return;
     cx.timer.every(TICK_MS, (cx) => this.tick(cx, false));
@@ -252,9 +251,8 @@ export default class TabNamer extends View {
    * @param {number} total
    */
   renderSidebar(t, on, named, total) {
-    const zoom = Number(settings()?.zoom) || 1;
-    const width = this.rootWidth != null ? this.rootWidth / zoom : findSidebarWidth(layout());
-    const narrow = typeof width === "number" && width < SIDEBAR_EXPANDED_MIN;
+    const width = findSidebar(layout())?.size?.px ?? DEFAULT_SIDEBAR_WIDTH;
+    const narrow = !(typeof width === "number" && width >= SIDEBAR_EXPANDED_MIN);
     const count = `${named}/${total}`;
     const control = narrow
       ? this.interactive(
@@ -279,11 +277,6 @@ export default class TabNamer extends View {
     return h_flex().id("root").size_full().items_center().bg(t.chrome)
       .when(narrow, (r) => r.px(2).justify_center())
       .when(!narrow, (r) => r.px(8).border_t(1).border_color(t.border))
-      .on_size_change(({ width: nextWidth }, cx) => {
-        if (nextWidth <= 0 || nextWidth === this.rootWidth) return;
-        this.rootWidth = nextWidth;
-        cx.notify();
-      })
       .child(control);
   }
 

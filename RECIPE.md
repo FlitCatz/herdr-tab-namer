@@ -100,14 +100,14 @@ you see it and turn it on.
   no imports), `jsconfig.json` (`checkJs`, as Herdr writes it).
 - `herdr`: `spaces()` (tab `id`, `name`, `named`), `panes()` (`tab`, `terminal`, `status`,
   `program`, `title`), `terminals()` (`address`, `labels`, `name`, `title`), `theme()`,
-  `props()`, `home()`, `layout()` (fallback `sidebar` node `size.px`), `settings()` (`zoom`
-  for `on_size_change` logical width), `exec()` (`pwd -P` to resolve symlinks in `firstmate_home`),
+  `props()`, `home()`, `layout()` (the `sidebar` node's `size.px`, for sidebar placement's
+  folded/expanded mode), `exec()` (`pwd -P` to resolve symlinks in `firstmate_home`),
   `readTextFile()`, `shared()` / `setShared()` (keys
   `herdr-tab-namer.enabled`, absent means on, and `herdr-tab-namer.owned`, tab id to the
   name the mod set, or `{ name, prev }` while a rename hasn't shown), `run("tab.rename", { id, name })`,
   `checking()` (Herdr 0.1.16+; `init` skips the timer, backlog read and renames while true).
 - gpui-kit: `cx.timer.every(4000, ...)`, `cx.spawn`, `.tooltip()`, `.accessibility_label()`,
-  `.on_size_change()`, `h_flex` from gpui-base.
+  `h_flex` from gpui-base.
 - No network; only `pwd -P` runs (to resolve symlinks in `firstmate_home`). Outside its
   folder it reads `<firstmate_home>/data/backlog.md` and, if present,
   `<firstmate_home>/.fm-secondmate-home`, only when `firstmate_home` is set.
@@ -136,7 +136,9 @@ you see it and turn it on.
   terminals whose `firstmate.home` label matches its `firstmate_home` tag, preserving
   existing names on tabs from other or unverified homes and falling back to the bare id
   only when unnamed.
-- In sidebar placement, `on_size_change` reports window pixels, so the mod divides by `settings().zoom` (falling back to the `sidebar` node's `size.px` in `layout()` before the first size callback) and switches to rail mode below 160 logical px, matching `sheet-side`.
+- In sidebar placement the mode follows the `sidebar` node's `size.px` in `layout()` (268 when
+  unset), folding to the rail below 160, the same rule `sheet-side` uses, so the control and the
+  sidebar fold together at any zoom.
 - In top-bar placement on Windows and Linux the tab bar draws the window buttons at its right end, so the
   button sits right of the close button; put the block before the tab bar if that bothers.
 - Herdr has no command to move a tab to another space, so the mod only names tabs.
