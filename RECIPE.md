@@ -31,7 +31,8 @@ you see it and turn it on.
     every space).
     - On: background `raised`, border `border`, text `foreground`, dot filled in `done`.
     - Off: background `chrome`, border and text `blocked`, dot hollow with a `blocked` ring.
-- Hover: background `hover`. An accessibility label and a tooltip after half a second:
+- Hover: background `hover`. A tooltip after half a second (the sidebar control also carries
+  the accessibility label `Tab namer on|off, n of m agent tabs named`):
   - On: `Tab namer is on: n of m agent tabs named. Click to re-apply names, right-click to turn it off.`
   - Off: `Tab namer is off: agent tabs keep their numbers. Click to turn it on.`
 
@@ -106,7 +107,7 @@ you see it and turn it on.
   `herdr-tab-namer.enabled`, absent means on, and `herdr-tab-namer.owned`, tab id to the
   name the mod set, or `{ name, prev }` while a rename hasn't shown), `run("tab.rename", { id, name })`,
   `checking()` (Herdr 0.1.16+; `init` skips the timer, backlog read and renames while true).
-- gpui-kit: `cx.timer.every(4000, ...)`, `cx.spawn`, `.tooltip()`, `.accessibility_label()`,
+- gpui-kit: `cx.timer.every(4000, ...)`, `cx.spawn`, `.tooltip()`, `.accessibility_label()` (sidebar only),
   `h_flex` from gpui-base.
 - No network; only `pwd -P` runs (to resolve symlinks in `firstmate_home`). Outside its
   folder it reads `<firstmate_home>/data/backlog.md` and, if present,

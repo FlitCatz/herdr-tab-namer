@@ -190,7 +190,7 @@ export default class TabNamer extends View {
   }
 
   /**
-   * Attaches shared accessibility, tooltip, and click/right-click handlers to the control.
+   * Attaches shared tooltip and click/right-click handlers to the control.
    * @param {ReturnType<typeof h_flex>} el
    * @param {boolean} on
    * @param {number} named
@@ -200,11 +200,7 @@ export default class TabNamer extends View {
     const tip = on
       ? `Tab namer is on: ${named} of ${total} agent tabs named. Click to re-apply names, right-click to turn it off.`
       : "Tab namer is off: agent tabs keep their numbers. Click to turn it on.";
-    const label = on
-      ? `Tab namer on, ${named} of ${total} agent tabs named`
-      : `Tab namer off, ${named} of ${total} agent tabs named`;
     return el.id("tab-namer")
-      .accessibility_label(label)
       .tooltip(tip)
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_mouse_down("right", (_e, cx) => {
@@ -254,6 +250,7 @@ export default class TabNamer extends View {
     const width = findSidebar(layout())?.size?.px ?? DEFAULT_SIDEBAR_WIDTH;
     const narrow = !(typeof width === "number" && width >= SIDEBAR_EXPANDED_MIN);
     const count = `${named}/${total}`;
+    const label = `Tab namer ${on ? "on" : "off"}, ${named} of ${total} agent tabs named`;
     const control = narrow
       ? this.interactive(
           h_flex().h(26).max_w_full().min_w(0).px(4).gap(3).items_center().justify_center().rounded(6)
@@ -277,7 +274,7 @@ export default class TabNamer extends View {
     return h_flex().id("root").size_full().items_center().bg(t.chrome)
       .when(narrow, (r) => r.px(2).justify_center())
       .when(!narrow, (r) => r.px(8).border_t(1).border_color(t.border))
-      .child(control);
+      .child(control.accessibility_label(label));
   }
 
   render() {

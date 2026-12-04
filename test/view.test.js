@@ -265,6 +265,7 @@ describe("TabNamer view presentations and interactions", () => {
     assert.equal(button.styles.text_color, fixture.theme.foreground);
     assert.equal(textContent(button), "Tabs 2/3");
     assert.match(button.tooltip, /Tab namer is on: 2 of 3 agent tabs named\./);
+    assert.equal(button.accessibilityLabel, null);
 
     const dot = collectNodes(button).find((n) => n !== button && n.styles.size === 7);
     assert.ok(dot);
@@ -284,6 +285,7 @@ describe("TabNamer view presentations and interactions", () => {
     assert.equal(button.styles.text_color, fixture.theme.blocked);
     assert.equal(textContent(button), "Tabs 2/3");
     assert.match(button.tooltip, /Tab namer is off/);
+    assert.equal(button.accessibilityLabel, null);
 
     const dot = collectNodes(button).find((n) => n !== button && n.styles.size === 7);
     assert.equal(dot.styles.bg, undefined);
@@ -312,7 +314,7 @@ describe("TabNamer view presentations and interactions", () => {
     assert.equal(buttonOn.hoverStyles?.text_color, fixture.theme.foreground);
     assert.equal(textContent(buttonOn), "Tab namer 2/3");
     assert.match(buttonOn.tooltip, /Tab namer is on: 2 of 3 agent tabs named\./);
-    assert.ok(buttonOn.accessibilityLabel);
+    assert.equal(buttonOn.accessibilityLabel, "Tab namer on, 2 of 3 agent tabs named");
 
     const dotOn = collectNodes(buttonOn).find((n) => n.styles.rounded_full);
     assert.ok(dotOn);
@@ -325,6 +327,7 @@ describe("TabNamer view presentations and interactions", () => {
     assert.equal(buttonOff.styles.text_color, fixture.theme.blocked);
     assert.equal(textContent(buttonOff), "Tab namer 2/3");
     assert.match(buttonOff.tooltip, /Tab namer is off/);
+    assert.equal(buttonOff.accessibilityLabel, "Tab namer off, 2 of 3 agent tabs named");
 
     const dotOff = collectNodes(buttonOff).find((n) => n.styles.rounded_full);
     assert.ok(dotOff);
@@ -347,6 +350,7 @@ describe("TabNamer view presentations and interactions", () => {
     const railButton = findById(rail, "tab-namer");
     assert.equal(textContent(railButton), "2/3");
     assert.equal(railButton.styles.rounded, 6);
+    assert.equal(railButton.accessibilityLabel, "Tab namer on, 2 of 3 agent tabs named");
     assert.ok(collectNodes(railButton).find((n) => n.styles.rounded_full && n.styles.bg === fixture.theme.done));
 
     // Rail right-click turns the namer off and the rail shows the off state.
@@ -355,6 +359,7 @@ describe("TabNamer view presentations and interactions", () => {
     const railOff = findById(view.render()._node, "tab-namer");
     assert.equal(textContent(railOff), "2/3");
     assert.equal(railOff.styles.text_color, fixture.theme.blocked);
+    assert.equal(railOff.accessibilityLabel, "Tab namer off, 2 of 3 agent tabs named");
     assert.ok(collectNodes(railOff).find((n) => n.styles.rounded_full && n.styles.border_color === fixture.theme.blocked));
 
     // Rail left-click turns it back on and applies names.
