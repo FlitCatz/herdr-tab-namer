@@ -1,23 +1,37 @@
 # Tab namer
 
-A small button at the right end of the window's top bar that names agent tabs after the
-work they run. Tabs that showed `1`, `2`, `3` read `my-app · fix login`, `Refactor auth`;
-the button says how many agent tabs carry a name (`Tabs 3/3`), and its color says whether
-the namer is on, so when it's off you see it and turn it on.
+A control in the left sidebar or at the right end of the window's top bar that names agent
+tabs after the work they run. Tabs that showed `1`, `2`, `3` read `my-app · fix login`,
+`Refactor auth`; the control says how many agent tabs carry a name (`3/3` in the sidebar,
+`Tabs 3/3` in the top bar), and its color says whether the namer is on, so when it's off
+you see it and turn it on.
 
 ![Tab namer](preview.png)
 
 ## What you see
 
-- One block, 112 px wide, as tall as the top bar (30 px in Herdr's `main`, 42 px in
-  taller bars), to the right of the tab bar. Background `chrome`, a 1 px `border` line at
-  the bottom so the bar's line runs through, 6 px side padding, the button centered.
-- The button: 26 px tall, 9 px side padding, radius 6, 1 px border, 12 px UI text, a 7 px
-  round dot, 6 px gap, then `Tabs n/m` (`n` agent tabs with a name, `m` agent tabs, across
-  every space).
-  - On: background `raised`, border `border`, text `foreground`, dot filled in `done`.
-  - Off: background `chrome`, border and text `blocked`, dot hollow with a `blocked` ring.
-- Hover: background `hover`. A tooltip after half a second:
+- **Sidebar (`placement: "sidebar"`):**
+  - One block in the `sidebar` column (`32 px` tall, placed right before `sidebar-footer`).
+    Background `chrome`.
+  - Expanded (`>= 160` logical px wide): 1 px `border` hairline at the top, 8 px side padding,
+    and a full-width `26 px` row (`8 px` side padding, `9 px` gap, radius `7`, `12.5 px` UI
+    text): a `15 px` slot with a `7 px` round dot on the left, `Tab namer` (truncating on
+    tight widths) in the middle, and `n/m` (`11.5 px`) on the right.
+    - On: label `muted` (`foreground` on hover), count `dim`, dot filled in `done`.
+    - Off: label, count, and hollow `1.5 px` ring dot in `blocked`.
+  - Folded rail (`< 160` logical px wide): no top hairline, centered `26 px` compact cell (`4 px`
+    side padding, `3 px` gap, radius `6`, `11 px` UI text) with a `6 px` round dot and `n/m`.
+    Same on/off dot and text colors.
+- **Top bar (default, `placement` omitted or `"top"`):**
+  - One block, 112 px wide, as tall as the top bar (30 px in Herdr's `main`, 42 px in
+    taller bars), to the right of the tab bar. Background `chrome`, a 1 px `border` line at
+    the bottom so the bar's line runs through, 6 px side padding, the button centered.
+  - The button: 26 px tall, 9 px side padding, radius 6, 1 px border, 12 px UI text, a 7 px
+    round dot, 6 px gap, then `Tabs n/m` (`n` agent tabs with a name, `m` agent tabs, across
+    every space).
+    - On: background `raised`, border `border`, text `foreground`, dot filled in `done`.
+    - Off: background `chrome`, border and text `blocked`, dot hollow with a `blocked` ring.
+- Hover: background `hover`. An accessibility label and a tooltip after half a second:
   - On: `Tab namer is on: n of m agent tabs named. Click to re-apply names, right-click to turn it off.`
   - Off: `Tab namer is off: agent tabs keep their numbers. Click to turn it on.`
 
@@ -76,21 +90,24 @@ the namer is on, so when it's off you see it and turn it on.
 
 ## Built from
 
-- Layout: the top bar block becomes a `row` (the bar's own `size`, `resizable: false`)
+- Layout (sidebar, Herdr 0.1.20+ sheet `main`): insert `{ "id": "tab-namer", "type": "block", "size": { "px": 32 }, "content": { "mod": "herdr-tab-namer", "props": { "placement": "sidebar", "firstmate_home": "~/firstmate" } } }` inside the `sidebar` column's `children` just before `sidebar-footer`.
+- Layout (top bar, default): the top bar block becomes a `row` (the bar's own `size`, `resizable: false`)
   holding the tab bar block and `{ "id": "tab-namer", "type": "block", "size": { "px": 112 },
   "window_drag": true, "content": { "mod": "herdr-tab-namer", "props": { "firstmate_home": "~/firstmate" } } }`.
-  `firstmate_home` is optional; `~` expands with `home()`.
+  `firstmate_home` and `placement` are optional (`placement: "sidebar"` opts into the sidebar control; omitting it or passing `"top"` keeps the top-bar pill); `~` expands with `home()`.
 - `mods/herdr-tab-namer/`: `mod.json` (`{ "place": "none", "title": "Tab namer" }`),
-  `main.js` (the view: timer, backlog read, button), `naming.js` (pure naming rules,
+  `main.js` (the view: timer, backlog read, sidebar/top-bar controls), `naming.js` (pure naming rules,
   no imports), `jsconfig.json` (`checkJs`, as Herdr writes it).
 - `herdr`: `spaces()` (tab `id`, `name`, `named`), `panes()` (`tab`, `terminal`, `status`,
   `program`, `title`), `terminals()` (`address`, `labels`, `name`, `title`), `theme()`,
-  `props()`, `home()`, `exec()` (`pwd -P` to resolve symlinks in `firstmate_home`),
+  `props()`, `home()`, `layout()` (fallback `sidebar` node `size.px`), `settings()` (`zoom`
+  for `on_size_change` logical width), `exec()` (`pwd -P` to resolve symlinks in `firstmate_home`),
   `readTextFile()`, `shared()` / `setShared()` (keys
   `herdr-tab-namer.enabled`, absent means on, and `herdr-tab-namer.owned`, tab id to the
   name the mod set, or `{ name, prev }` while a rename hasn't shown), `run("tab.rename", { id, name })`,
   `checking()` (Herdr 0.1.16+; `init` skips the timer, backlog read and renames while true).
-- gpui-kit: `cx.timer.every(4000, ...)`, `cx.spawn`, `.tooltip()`, `h_flex` from gpui-base.
+- gpui-kit: `cx.timer.every(4000, ...)`, `cx.spawn`, `.tooltip()`, `.accessibility_label()`,
+  `.on_size_change()`, `h_flex` from gpui-base.
 - No network; only `pwd -P` runs (to resolve symlinks in `firstmate_home`). Outside its
   folder it reads `<firstmate_home>/data/backlog.md` and, if present,
   `<firstmate_home>/.fm-secondmate-home`, only when `firstmate_home` is set.
@@ -119,15 +136,16 @@ the namer is on, so when it's off you see it and turn it on.
   terminals whose `firstmate.home` label matches its `firstmate_home` tag, preserving
   existing names on tabs from other or unverified homes and falling back to the bare id
   only when unnamed.
-- On Windows and Linux the tab bar draws the window buttons at its right end, so the
+- In sidebar placement, `on_size_change` reports window pixels, so the mod divides by `settings().zoom` (falling back to the `sidebar` node's `size.px` in `layout()` before the first size callback) and switches to rail mode below 160 logical px, matching `sheet-side`.
+- In top-bar placement on Windows and Linux the tab bar draws the window buttons at its right end, so the
   button sits right of the close button; put the block before the tab bar if that bothers.
 - Herdr has no command to move a tab to another space, so the mod only names tabs.
 
 ## Done when
 
-- `herdr-app check mods/herdr-tab-namer` passes, and `node --test` passes the naming rules.
-- With the block in the top bar and an unnamed tab running Claude Code on a task, within
-  4 s the tab shows the agent's title and the button reads `Tabs 1/1` with a `done` dot.
+- `herdr-app check mods/herdr-tab-namer`, `tsc -p mods/herdr-tab-namer/jsconfig.json`, and `node --test` pass.
+- With `placement: "sidebar"` in the sidebar above `sidebar-footer` and an unnamed tab running Claude Code on a task, within 4 s the tab shows the agent's title and the row reads `Tab namer` + `1/1` with a `done` dot (or `1/1` with a `done` dot when folded to a `< 160 px` rail).
+- With `placement` omitted (or `"top"`) in the top bar, the pill button still reads `Tabs 1/1` with a `done` dot.
 - A terminal started with `--label firstmate.task=fm-<id>` gets `<project> · <title>` when
   `firstmate_home` points at a home whose backlog lists `<id>`, else `<id>`.
 - A task whose backlog title starts with its project (`shop: x` or `shop x`, repo `shop`)

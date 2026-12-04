@@ -1,9 +1,11 @@
 # herdr-tab-namer
 
 A [Herdr](https://herdr.dev) mod that names agent tabs after the work they run, so a tab
-bar of `1`, `2`, `3` becomes `my-app · fix login`, `Refactor auth`, ... It sits as a small
-button in the window's top bar: the button shows how many agent tabs are named
-(`Tabs 3/3`), and its color shows whether the namer is on.
+bar of `1`, `2`, `3` becomes `my-app · fix login`, `Refactor auth`, ... It can sit either as a
+row in the window's left sidebar (`placement: "sidebar"`, shrinking to a compact rail badge
+when folded) or as a small button in the top bar (the default when `placement` is omitted).
+It shows how many agent tabs are named (`3/3` in the sidebar, `Tabs 3/3` in the top bar), and
+its color shows whether the namer is on.
 
 ![herdr-tab-namer](preview.png)
 
@@ -20,10 +22,10 @@ button in the window's top bar: the button shows how many agent tabs are named
 - Names are at most 40 characters, cut with `…`.
 - **On** (the default): a filled dot in the theme's `done` color. Click to re-apply names now.
   Right-click to turn it off.
-- **Off**: border, text and a hollow dot in the theme's `blocked` color. New renames stop:
-  unnamed agent tabs keep their numbers, while tabs already named keep their existing names.
-  Click to turn it on and apply names at once, or right-click to toggle it back on (names
-  refresh on the next timer tick).
+- **Off**: text and a hollow dot in the theme's `blocked` color (plus a `blocked` border in
+  top-bar placement). New renames stop: unnamed agent tabs keep their numbers, while tabs
+  already named keep their existing names. Click to turn it on and apply names at once, or
+  right-click to toggle it back on (names refresh on the next timer tick).
 - On/off and the names it set are kept in Herdr's shared state, so they survive restarts.
 
 ### Where names come from
@@ -65,19 +67,30 @@ Requires Herdr 0.1.16 or later (the mod imports `checking` from `herdr`).
    herdr-app do layout.clone '{"name":"main","as":"my-main"}'
    ```
 
-3. In `~/.config/herdr-app/layouts/my-main.json`, turn the top bar block (`"id": "tabs"`)
-   into a row with the tab bar and the button. Keep the bar's own `size` on the row:
+3. In `~/.config/herdr-app/layouts/my-main.json`, choose where the control sits:
 
-   ```json
-   { "id": "top", "type": "row", "size": { "px": 30 }, "resizable": false,
-     "children": [
-       { "id": "tabs", "type": "block", "content": { "mod": "tabs" }, "window_drag": true },
-       { "id": "tab-namer", "type": "block", "size": { "px": 112 }, "window_drag": true,
-         "content": { "mod": "herdr-tab-namer", "props": { "firstmate_home": "~/firstmate" } } } ] }
-   ```
+   - **Left sidebar** (recommended for Herdr 0.1.20+ `main` sheet layout): inside the
+     `"sidebar"` column's `"children"`, insert the block just before `"sidebar-footer"`:
 
-   Leave out `props` if you don't use Firstmate. `firstmate_home` is the folder that holds
-   Firstmate's `data/backlog.md`; `~` is your home folder.
+     ```json
+     { "id": "tab-namer", "type": "block", "size": { "px": 32 },
+       "content": { "mod": "herdr-tab-namer", "props": { "placement": "sidebar", "firstmate_home": "~/firstmate" } } }
+     ```
+
+   - **Top bar** (default when `placement` is omitted or `"top"`): turn the top bar block
+     (`"id": "tabs"`) into a row with the tab bar and the button. Keep the bar's own `size`
+     on the row:
+
+     ```json
+     { "id": "top", "type": "row", "size": { "px": 30 }, "resizable": false,
+       "children": [
+         { "id": "tabs", "type": "block", "content": { "mod": "tabs" }, "window_drag": true },
+         { "id": "tab-namer", "type": "block", "size": { "px": 112 }, "window_drag": true,
+           "content": { "mod": "herdr-tab-namer", "props": { "firstmate_home": "~/firstmate" } } } ] }
+     ```
+
+   Leave out `firstmate_home` if you don't use Firstmate. `firstmate_home` is the folder that
+   holds Firstmate's `data/backlog.md`; `~` is your home folder.
 
 4. Check it: `herdr-app check ~/.config/herdr-app/mods/herdr-tab-namer`.
 
@@ -89,7 +102,7 @@ Plain JavaScript, no build step. `mods/herdr-tab-namer/naming.js` holds the nami
 pure functions; `main.js` is the button.
 
 ```sh
-node --test                                   # naming rules
+node --test                                   # naming rules and windowless view checks
 herdr-app check mods/herdr-tab-namer          # loads the mod; also writes gpui-kit.d.ts
 tsc -p mods/herdr-tab-namer/jsconfig.json     # type-check against those types
 ```
